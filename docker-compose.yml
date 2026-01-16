@@ -1,0 +1,77 @@
+---
+x-common: &common
+  hostname: nuc
+  restart: always
+  env_file: .env
+services:
+  pihole:
+    <<: *common
+    container_name: pihole
+    # See more: https://github.com/pi-hole/docker-pi-hole/
+    image: pihole/pihole:latest
+    ports:
+      - 53:53/tcp
+      - 53:53/udp
+      - 8080:8080/tcp
+    volumes:
+      - ${DOCKER_VOLUME}/pihole/pihole_data:/etc/pihole
+      - ${DOCKER_VOLUME}/pihole/pihole_dnsmasq:/etc/dnsmasq.d
+
+  plex:
+    <<: *common
+    container_name: plex
+    # See more: https://docs.linuxserver.io/images/docker-plex/
+    image: plexinc/pms-docker:latest
+    ports:
+      - 32400:32400/tcp
+      - 8324:8324/tcp
+      - 32469:32469/tcp
+      - 1900:1900/udp
+      - 32410:32410/udp
+      - 32412:32412/udp
+      - 32413:32413/udp
+      - 32414:32414/udp
+    volumes:
+      - media:/media
+      - mediaext:/mediaext
+      - ${DOCKER_VOLUME}/plex/config:/config
+      - ${DOCKER_VOLUME}/plex/data:/data
+      - ${DOCKER_VOLUME}/plex/transcode:/transcode
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/bus/usb:/dev/bus/usb
+
+  caddy:
+    <<: *common
+    container_name: caddy
+    # See more: https://github.com/CaddyBuilds/caddy-cloudflare
+    image: ghcr.io/caddybuilds/caddy-cloudflare:latest
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ${DOCKER_VOLUME}/caddy/caddyfile:/etc/caddy
+      - ${DOCKER_VOLUME}/caddy/caddy_data:/data
+      - ${DOCKER_VOLUME}/caddy/caddy_config:/config
+
+networks:
+  default:
+    name: essential_network
+    driver: bridge
+    attachable: true
+
+volumes:
+  media:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_SERVER},vers=4,hard,tcp,rsize=65536,wsize=65536
+      device: ":${MEDIA_VOLUME}"
+
+  mediaext:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${NFS_SERVER},vers=4,hard,tcp,rsize=65536,wsize=65536
+      device: ":${MEDIAEXT_VOLUME}"
