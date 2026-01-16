@@ -3,6 +3,9 @@ x-common: &common
   hostname: nuc
   restart: always
   env_file: .env
+  labels:
+    - org.hotio.pullio.update=${PULLIO_UPDATE}
+
 services:
   pihole:
     <<: *common
